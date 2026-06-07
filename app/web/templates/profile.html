@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Profile — Fitness Coach{% endblock %}
+
+{% block content %}
+<div class="max-w-xl">
+  <h1 class="text-2xl font-semibold tracking-tight">Profile</h1>
+  <p class="mt-1 text-sm text-zinc-500">Your goals and preferences shape every plan.</p>
+
+  {% if athlete %}
+  <form method="post" action="/profile" class="mt-8 space-y-6">
+    <div>
+      <label class="block text-xs font-medium uppercase tracking-wide text-zinc-500">Weekly hours target</label>
+      <input type="number" step="0.5" min="1" max="30" name="weekly_hours_target"
+             value="{{ athlete.weekly_hours_target }}"
+             class="num mt-2 block w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand" />
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium uppercase tracking-wide text-zinc-500">Sessions per week</label>
+      <input type="number" min="1" max="14" name="weekly_sessions_target"
+             value="{{ athlete.weekly_sessions_target }}"
+             class="num mt-2 block w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand" />
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium uppercase tracking-wide text-zinc-500 mb-2">Preferred rest days</label>
+      <div class="flex flex-wrap gap-2">
+        {% for d in ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] %}
+        <label class="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-sm cursor-pointer hover:border-zinc-300">
+          <input type="checkbox" name="preferred_rest_days" value="{{ d }}" class="accent-brand"
+            {% if d in athlete.preferred_rest_days %}checked{% endif %} />
+          {{ d }}
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-medium uppercase tracking-wide text-zinc-500">Notes</label>
+      <textarea name="notes" rows="3" placeholder="Injuries, preferences, time constraints…"
+                class="mt-2 block w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">{{ athlete.notes }}</textarea>
+    </div>
+
+    <div class="flex items-center gap-3 pt-2">
+      <button class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">Save</button>
+      <a href="/" class="text-sm text-zinc-500 hover:text-zinc-900">Cancel</a>
+    </div>
+  </form>
+  {% else %}
+  <p class="mt-8 text-zinc-500">Connect Strava first to set up a profile.</p>
+  {% endif %}
+</div>
+{% endblock %}

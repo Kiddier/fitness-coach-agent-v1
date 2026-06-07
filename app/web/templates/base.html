@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Fitness Coach{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; font-feature-settings: 'cv11', 'ss01'; }
+    .num { font-variant-numeric: tabular-nums; }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { brand: { DEFAULT: '#FC5200' } }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-zinc-50 text-zinc-900 antialiased">
+  <header class="border-b border-zinc-200 bg-white">
+    <div class="mx-auto max-w-5xl px-6 py-4 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2">
+        <span class="inline-block h-2.5 w-2.5 rounded-full bg-brand"></span>
+        <span class="font-semibold tracking-tight">coach</span>
+      </a>
+      <nav class="flex items-center gap-5 text-sm text-zinc-600">
+        <a href="/" class="hover:text-zinc-900">Plan</a>
+        <a href="/profile" class="hover:text-zinc-900">Profile</a>
+      </nav>
+    </div>
+  </header>
+  <main class="mx-auto max-w-5xl px-6 py-10">
+    {% block content %}{% endblock %}
+  </main>
+  <script>document.addEventListener('DOMContentLoaded', () => window.lucide && lucide.createIcons());</script>
+</body>
+</html>

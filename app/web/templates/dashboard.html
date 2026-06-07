@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}This week — Fitness Coach{% endblock %}
+
+{% block content %}
+<div class="flex items-end justify-between flex-wrap gap-4">
+  <div>
+    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">Week of</p>
+    <h1 class="num mt-1 text-2xl font-semibold tracking-tight">{{ week_start.strftime('%b %-d, %Y') }}</h1>
+    {% if athlete.name %}<p class="mt-1 text-sm text-zinc-500">{{ athlete.name }} · {{ athlete.weekly_hours_target }}h target · {{ athlete.weekly_sessions_target }} sessions</p>{% endif %}
+  </div>
+  <div class="flex items-center gap-2">
+    <form method="post" action="/sync"><button class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium hover:border-zinc-300"><i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i> Sync</button></form>
+    <form method="post" action="/plan/adjust"><button class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium hover:border-zinc-300"><i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Adjust today</button></form>
+    <form method="post" action="/plan/regenerate"><button class="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800"><i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i> Regenerate</button></form>
+  </div>
+</div>
+
+<div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
+  <div class="rounded-xl border border-zinc-200 bg-white p-5">
+    <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-zinc-500">
+      <i data-lucide="user" class="h-3.5 w-3.5"></i> Athlete
+    </div>
+    <p class="mt-2 text-lg font-semibold leading-tight">
+      {% if athlete.firstname or athlete.lastname %}
+        {{ (athlete.firstname or '') }} {{ (athlete.lastname or '') }}
+      {% else %}
+        {{ athlete.name or '—' }}
+      {% endif %}
+    </p>
+    <dl class="num mt-3 grid grid-cols-2 gap-y-1.5 text-sm">
+      {% if athlete.city or athlete.country %}
+      <dt class="text-zinc-500">Location</dt>
+      <dd class="text-zinc-900 text-right">{{ athlete.city or '' }}{% if athlete.city and athlete.country %}, {% endif %}{{ athlete.country or '' }}</dd>
+      {% endif %}
+      {% if athlete.sex %}
+      <dt class="text-zinc-500">Sex</dt>
+      <dd class="text-zinc-900 text-right">{{ athlete.sex }}</dd>
+      {% endif %}
+      {% if athlete.weight_kg %}
+      <dt class="text-zinc-500">Weight</dt>
+      <dd class="text-zinc-900 text-right">{{ '%.1f'|format(athlete.weight_kg) }} kg</dd>
+      {% endif %}
+    </dl>
+  </div>
+
+  <div class="rounded-xl border border-zinc-200 bg-white p-5 lg:col-span-2">
+    <div class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-zinc-500">
+      <i data-lucide="activity" class="h-3.5 w-3.5"></i> Running
+    </div>
+    <div class="num mt-3 grid grid-cols-3 gap-4">
+      <div>
+        <p class="text-[11px] uppercase tracking-wide text-zinc-500">Last 4 weeks</p>
+        <p class="mt-1 text-xl font-semibold">{{ '%.1f'|format(stats.last_4_weeks.distance_km) }} <span class="text-sm font-medium text-zinc-500">km</span></p>
+        <p class="text-xs text-zinc-500">{{ stats.last_4_weeks.activity_count }} runs · {{ '%.1f'|format(stats.last_4_weeks.time_hours) }}h</p>
+      </div>
+      <div>
+        <p class="text-[11px] uppercase tracking-wide text-zinc-500">Year to date</p>
+        <p class="mt-1 text-xl font-semibold">{{ '%.1f'|format(stats.ytd.distance_km) }} <span class="text-sm font-medium text-zinc-500">km</span></p>
+        <p class="text-xs text-zinc-500">{{ stats.ytd.activity_count }} runs · {{ '%.1f'|format(stats.ytd.time_hours) }}h</p>
+      </div>
+      <div>
+        <p class="text-[11px] uppercase tracking-wide text-zinc-500">All time</p>
+        <p class="mt-1 text-xl font-semibold">{{ '%.0f'|format(stats.all_time.distance_km) }} <span class="text-sm font-medium text-zinc-500">km</span></p>
+        <p class="text-xs text-zinc-500">{{ stats.all_time.activity_count }} runs</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if recent_runs %}
+<section class="mt-6 rounded-xl border border-zinc-200 bg-white">
+  <header class="flex items-center justify-between px-5 py-3 border-b border-zinc-100">
+    <h2 class="text-xs font-medium uppercase tracking-wide text-zinc-500">Recent runs</h2>
+    <span class="text-xs text-zinc-400 num">{{ recent_runs|length }}</span>
+  </header>
+  <ul class="divide-y divide-zinc-100">
+    {% for r in recent_runs %}
+    {% set km = r.distance_m / 1000 %}
+    {% set min = r.moving_time_s // 60 %}
+    {% set pace_min = (1000 / r.average_speed) / 60 if r.average_speed and r.average_speed > 0 else None %}
+    <li class="flex items-center justify-between gap-4 px-5 py-3 text-sm">
+      <div class="min-w-0">
+        <p class="num font-medium text-zinc-900">{{ '%.1f'|format(km) }} km <span class="text-zinc-400">·</span> {{ min }} min</p>
+        <p class="num mt-0.5 text-xs text-zinc-500">
+          {{ r.start_date.strftime('%a %b %-d') }} · {{ r.type }}
+          {% if pace_min %} · {{ pace_min|int }}:{{ '%02d'|format(((pace_min % 1) * 60)|int) }}/km{% endif %}
+          {% if r.average_heartrate %} · HR {{ r.average_heartrate|int }}{% endif %}
+        </p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if not plan %}
+<div class="mt-12 rounded-2xl border border-dashed border-zinc-300 bg-white p-12 text-center">
+  <i data-lucide="calendar-plus" class="mx-auto h-8 w-8 text-zinc-400"></i>
+  <h2 class="mt-4 text-lg font-semibold">No plan for this week yet</h2>
+  <p class="mt-1 text-sm text-zinc-500">Generate one from your recent training and goals.</p>
+  <form method="post" action="/plan/regenerate" class="mt-6">
+    <button class="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-orange-700">Generate plan</button>
+  </form>
+</div>
+{% else %}
+<div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+  {% for d in days %}
+  {% set s = d.session %}
+  <a href="/plan/day/{{ d.date.isoformat() }}"
+     class="group relative block rounded-xl border bg-white p-4 transition
+            {% if d.is_today %}border-zinc-900 shadow-sm{% else %}border-zinc-200 hover:border-zinc-400 hover:shadow-sm{% endif %}">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">{{ d.dow }}</p>
+        <p class="num text-lg font-semibold leading-tight">{{ d.date.strftime('%-d') }}</p>
+      </div>
+      {% if s %}
+        <span class="inline-block h-2 w-2 rounded-full bg-{{ d.color }}-500" title="{{ s.session_type }}"></span>
+      {% endif %}
+    </div>
+
+    {% if s %}
+    <div class="mt-3">
+      <p class="text-xs font-medium uppercase tracking-wide text-{{ d.color }}-600">{{ s.session_type }}</p>
+      <p class="mt-1 text-sm text-zinc-900 leading-snug line-clamp-2">{{ s.description }}</p>
+      <div class="num mt-3 flex items-center gap-3 text-xs text-zinc-500">
+        {% if s.target_duration_min %}<span>{{ s.target_duration_min }} min</span>{% endif %}
+        {% if s.target_distance_km %}<span>· {{ '%.1f'|format(s.target_distance_km) }} km</span>{% endif %}
+      </div>
+      <div class="mt-2 flex items-center gap-2">
+        {% if s.status == "done" %}
+          <span class="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide text-emerald-600"><i data-lucide="check" class="h-3 w-3"></i> done</span>
+        {% elif s.status == "skipped" %}
+          <span class="text-[10px] uppercase tracking-wide text-zinc-400">skipped</span>
+        {% endif %}
+        {% if s.adjusted_at %}
+          <span class="text-[10px] uppercase tracking-wide text-amber-600">adjusted</span>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <p class="mt-3 text-sm text-zinc-400">—</p>
+    {% endif %}
+  </a>
+  {% endfor %}
+</div>
+
+<p class="mt-6 text-xs text-zinc-400 num">Generated {{ plan.generated_at.strftime('%b %-d, %H:%M') }} UTC</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}{{ day_date.strftime('%A %b %-d') }} — Fitness Coach{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between text-sm">
+  <a href="/" class="inline-flex items-center gap-1.5 text-zinc-500 hover:text-zinc-900">
+    <i data-lucide="arrow-left" class="h-4 w-4"></i> Back to week
+  </a>
+  <div class="flex items-center gap-1">
+    <a href="/plan/day/{{ prev_date.isoformat() }}"
+       class="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-900"
+       title="{{ prev_date.strftime('%A') }}">
+      <i data-lucide="chevron-left" class="h-4 w-4"></i>
+    </a>
+    <a href="/plan/day/{{ next_date.isoformat() }}"
+       class="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-900"
+       title="{{ next_date.strftime('%A') }}">
+      <i data-lucide="chevron-right" class="h-4 w-4"></i>
+    </a>
+  </div>
+</div>
+
+<div class="flex items-baseline gap-3">
+  <h1 class="text-3xl font-semibold tracking-tight">{{ day_date.strftime('%A') }}</h1>
+  <p class="num text-zinc-500">{{ day_date.strftime('%b %-d, %Y') }}</p>
+  {% if is_today %}<span class="inline-flex items-center text-[10px] uppercase tracking-wide font-medium text-brand bg-orange-50 border border-orange-200 px-2 py-0.5 rounded-full">today</span>{% endif %}
+</div>
+
+<div class="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- Left: planned session -->
+  <section class="lg:col-span-2 space-y-6">
+    <div class="rounded-2xl border border-zinc-200 bg-white p-6">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">Planned</p>
+        {% if session %}
+          <span class="inline-flex items-center gap-1.5 text-xs">
+            <span class="inline-block h-2 w-2 rounded-full bg-{{ color }}-500"></span>
+            <span class="font-medium text-{{ color }}-700">{{ intensity_label }}</span>
+          </span>
+        {% endif %}
+      </div>
+
+      {% if session %}
+      <h2 class="mt-3 text-2xl font-semibold tracking-tight">{{ intensity_label }}</h2>
+      {% if session.purpose %}
+      <p class="mt-2 text-sm text-zinc-500 italic">{{ session.purpose }}</p>
+      {% endif %}
+
+      <div class="num mt-5 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+        <div>
+          <p class="text-[10px] uppercase tracking-wide text-zinc-500">Duration</p>
+          <p class="mt-0.5 font-semibold">{% if session.target_duration_min %}{{ session.target_duration_min }} min{% else %}—{% endif %}</p>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wide text-zinc-500">Distance</p>
+          <p class="mt-0.5 font-semibold">{% if session.target_distance_km %}{{ '%.1f'|format(session.target_distance_km) }} km{% else %}—{% endif %}</p>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wide text-zinc-500">Type</p>
+          <p class="mt-0.5 font-semibold capitalize">{{ session.session_type }}</p>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wide text-zinc-500">Status</p>
+          <p class="mt-0.5 font-semibold capitalize">{{ session.status }}</p>
+        </div>
+      </div>
+
+      {% if session.pacing %}
+      <div class="mt-5 rounded-lg border-l-4 border-{{ color }}-500 bg-{{ color }}-50/50 px-4 py-3">
+        <p class="text-[10px] font-medium uppercase tracking-wide text-{{ color }}-700">Target pacing</p>
+        <p class="mt-0.5 num text-sm text-zinc-900">{{ session.pacing }}</p>
+      </div>
+      {% endif %}
+
+      <div class="mt-6">
+        <p class="text-[10px] uppercase tracking-wide text-zinc-500 mb-2">The session</p>
+        {% if session.description %}
+        <div class="prose prose-sm max-w-none text-zinc-900 leading-relaxed whitespace-pre-line">{{ session.description }}</div>
+        {% else %}
+        <p class="text-sm text-zinc-400 italic">No detailed workout text yet — click Regenerate on the dashboard to ask the coach for a fresh plan with full session details.</p>
+        {% endif %}
+      </div>
+
+      {% if session.adjusted_at %}
+      <p class="mt-6 text-xs text-amber-600 num">Adjusted {{ session.adjusted_at.strftime('%b %-d at %H:%M') }} UTC</p>
+      {% endif %}
+
+      {% else %}
+      <p class="mt-4 text-zinc-500">No planned session for this day.</p>
+      <form method="post" action="/plan/regenerate" class="mt-4">
+        <button class="rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800">Generate this week's plan</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <!-- Status / notes form -->
+    {% if session %}
+    <div class="rounded-2xl border border-zinc-200 bg-white p-6">
+      <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">Update</p>
+      <form method="post" action="/plan/day/{{ day_date.isoformat() }}/status" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-[10px] uppercase tracking-wide text-zinc-500 mb-2">Status</label>
+          <div class="flex flex-wrap gap-2">
+            {% for s in ["planned", "done", "skipped"] %}
+            <label class="cursor-pointer">
+              <input type="radio" name="status" value="{{ s }}" class="peer sr-only" {% if session.status == s %}checked{% endif %} />
+              <span class="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-sm capitalize
+                           hover:border-zinc-300
+                           peer-checked:border-zinc-900 peer-checked:bg-zinc-900 peer-checked:text-white">{{ s }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] uppercase tracking-wide text-zinc-500 mb-2">Notes</label>
+          <textarea name="notes" rows="3" placeholder="How it went, fatigue, weather, anything for the next day's adjustment…"
+                    class="block w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">{{ session.notes }}</textarea>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <button class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">Save</button>
+          {% if is_today or is_past %}
+          <span class="text-xs text-zinc-400">Notes feed into tomorrow's adjustment.</span>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Right: actual activities -->
+  <aside class="space-y-3">
+    <div class="rounded-2xl border border-zinc-200 bg-white p-6">
+      <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">Actual {% if not activities %}— none recorded{% endif %}</p>
+
+      {% if activities %}
+      <ul class="mt-4 space-y-4 divide-y divide-zinc-100">
+        {% for a in activities %}
+        <li class="pt-4 first:pt-0">
+          <p class="text-sm font-semibold">{{ a.type }}</p>
+          <p class="num text-xs text-zinc-500 mt-0.5">{{ a.start_date.strftime('%H:%M') }}</p>
+          <div class="num mt-3 grid grid-cols-2 gap-2 text-sm">
+            <div>
+              <p class="text-[10px] uppercase tracking-wide text-zinc-500">Distance</p>
+              <p class="mt-0.5 font-medium">{{ '%.2f'|format(a.distance_m / 1000) }} km</p>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-wide text-zinc-500">Time</p>
+              <p class="mt-0.5 font-medium">{{ a.moving_time_s // 60 }} min</p>
+            </div>
+            {% if a.average_heartrate %}
+            <div>
+              <p class="text-[10px] uppercase tracking-wide text-zinc-500">Avg HR</p>
+              <p class="mt-0.5 font-medium">{{ a.average_heartrate|int }} bpm</p>
+            </div>
+            {% endif %}
+            {% if a.suffer_score %}
+            <div>
+              <p class="text-[10px] uppercase tracking-wide text-zinc-500">Effort</p>
+              <p class="mt-0.5 font-medium">{{ a.suffer_score|int }}</p>
+            </div>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mt-4 text-sm text-zinc-400">{% if is_past or is_today %}No Strava activity recorded for this day.{% else %}Future day — nothing recorded yet.{% endif %}</p>
+      {% endif %}
+    </div>
+
+    {% if session and activities %}
+    {% set total_min = activities|sum(attribute='moving_time_s') // 60 %}
+    {% set total_km = (activities|sum(attribute='distance_m') / 1000) %}
+    <div class="rounded-2xl border border-zinc-200 bg-white p-6">
+      <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">Plan vs actual</p>
+      <div class="num mt-4 space-y-3 text-sm">
+        {% if session.target_duration_min %}
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-500">Duration</span>
+          <span class="font-medium">{{ total_min }} / {{ session.target_duration_min }} min</span>
+        </div>
+        {% endif %}
+        {% if session.target_distance_km %}
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-500">Distance</span>
+          <span class="font-medium">{{ '%.1f'|format(total_km) }} / {{ '%.1f'|format(session.target_distance_km) }} km</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </aside>
+
+</div>
+{% endblock %}
